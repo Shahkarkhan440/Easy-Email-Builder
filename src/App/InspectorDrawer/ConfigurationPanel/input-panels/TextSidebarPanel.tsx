@@ -789,10 +789,12 @@ export default function TextSidebarPanel({ blockId, data, setData }: TextSidebar
                     key={it.name}
                     size="small"
                     variant="outlined"
-                    onClick={() => insertIntoLinkUrlAtCursor(`{{${it.name}}}`)}
+                    onClick={() =>
+                      insertIntoLinkUrlAtCursor(it.kind === 'builtin' ? `{%${it.name}%}` : `{{${it.name}}}`)
+                    }
                     sx={{ borderColor: 'divider', color: 'text.secondary' }}
                   >
-                    {`{{${it.name}}}`}
+                    {it.kind === 'builtin' ? `{%${it.name}%}` : `{{${it.name}}}`}
                   </Button>
                 ))}
               </Stack>
