@@ -3,7 +3,7 @@ import React from 'react';
 import * as MonitorOutlinedModule from '@mui/icons-material/MonitorOutlined';
 import * as PhoneIphoneOutlinedModule from '@mui/icons-material/PhoneIphoneOutlined';
 import { Box, Stack, SxProps, Theme, Tooltip, useTheme, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { Reader } from 'monto-email-core';
+import { Reader } from '../../documents/reader';
 
 import EditorBlock from '../../documents/editor/EditorBlock';
 import {
@@ -90,7 +90,7 @@ export default function TemplatePanel() {
       case 'preview':
         return (
           <Box sx={mainBoxSx}>
-            <Reader key={lockedSlot ?? 'all'} document={getOutputDocument(document)} rootBlockId="root" />
+            <Reader key={lockedSlot ?? 'all'} document={getOutputDocument(document)} rootBlockId="root" device={selectedScreenSize} />
           </Box>
         );
       case 'html':

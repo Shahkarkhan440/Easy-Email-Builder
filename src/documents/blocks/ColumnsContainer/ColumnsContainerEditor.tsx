@@ -4,7 +4,8 @@ import { ColumnsContainer as BaseColumnsContainer } from 'monto-email-block-colu
 import { Box } from '@mui/material';
 
 import { useCurrentBlockId } from '../../editor/EditorBlock';
-import { setDocument, setSelectedBlockId, editorStateStore, useDocument } from '../../editor/EditorContext';
+import { setDocument, setSelectedBlockId, editorStateStore, useDocument, useSelectedScreenSize } from '../../editor/EditorContext';
+import { getResponsive, reversesOnMobile, stacksOnMobile } from '../../responsive';
 import { ColumnStretchProvider } from '../helpers/ColumnStretchContext';
 import EditorChildrenIds, { EditorChildrenChange } from '../helpers/EditorChildrenIds';
 
@@ -25,6 +26,7 @@ const EMPTY_COLUMNS_4 = [{ childrenIds: [] }, { childrenIds: [] }, { childrenIds
 
 export default function ColumnsContainerEditor({ style, props }: ColumnsContainerProps) {
   const currentBlockId = useCurrentBlockId();
+  const device = useSelectedScreenSize();
   const document = useDocument(); // Get the latest document via the hook
 
   const rawProps = (props ?? {}) as NonNullable<ColumnsContainerProps['props']>;
@@ -217,6 +219,29 @@ export default function ColumnsContainerEditor({ style, props }: ColumnsContaine
     ...(restProps && typeof restProps === 'object' ? restProps : {}),
     columnsCount: count,
   };
+
+  // The mobile view shows a stacking row as a phone does: one column under another, the row's gap
+  // between them, reversed when asked, with the row's mobile padding (documents/responsive).
+  if (device === 'mobile' && stacksOnMobile({ ...rawProps, columnsCount: count })) {
+    const ordered = reversesOnMobile({ ...rawProps, columnsCount: count }) ? [...columnComponents].reverse() : columnComponents;
+    const padding = getResponsive(currentContainer?.data)?.mobile?.padding ?? style?.padding;
+    return (
+      <Box
+        sx={{
+          color: 'inherit',
+          width: '100%',
+          boxSizing: 'border-box',
+          backgroundColor: style?.backgroundColor ?? undefined,
+          padding: padding ? `${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px` : undefined,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: `${restProps?.columnsGap ?? 0}px`,
+        }}
+      >
+        {ordered.slice(0, count)}
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ color: 'inherit', width: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>

@@ -143,6 +143,92 @@ await test('build_email renders a tree with variables, columns and a built-in he
   assert.ok(summary.previewUrl.startsWith('https://shahkarkhan440.github.io/Easy-Email-Builder/#z/'));
 });
 
+await test('build_email writes mobile rules: stacked columns, per-block mobile styles, show/hide per device', async () => {
+  const res = await call('build_email', {
+    template: {
+      layout: { width: 600 },
+      header: {
+        blocks: [
+          {
+            type: 'ColumnsContainer',
+            props: { reverseOnMobile: true },
+            columns: [
+              [{ type: 'Image', props: { url: 'https://placehold.co/160x49/png', alt: 'Logo', width: 160 }, responsive: { mobile: { width: 120 } } }],
+              [
+                {
+                  type: 'Text',
+                  props: { message: 'Agentic AI platform' },
+                  style: { textAlign: 'right' },
+                  responsive: { mobile: { textAlign: 'left', padding: { top: 8, bottom: 0, left: 0, right: 0 } } },
+                },
+              ],
+            ],
+          },
+        ],
+      },
+      blocks: [
+        { type: 'Heading', props: { text: 'Big headline', level: 'h1' }, responsive: { mobile: { fontSize: 26 } } },
+        { type: 'Text', props: { message: 'Desktop only' }, responsive: { hideOnMobile: true } },
+        { type: 'Text', props: { message: 'Phones only' }, responsive: { hideOnDesktop: true } },
+        {
+          type: 'ColumnsContainer',
+          props: { stackOnMobile: false, columnsGap: 8 },
+          columns: [[{ type: 'Text', props: { message: '1' } }], [{ type: 'Text', props: { message: 'Step one' } }]],
+        },
+        {
+          type: 'ColumnsContainer',
+          props: { columnsGap: 16 },
+          columns: [[{ type: 'Text', props: { message: 'A' } }], [{ type: 'Text', props: { message: 'B' } }], [{ type: 'Text', props: { message: 'C' } }]],
+        },
+      ],
+    },
+    include: ['html', 'document'],
+  });
+  assert.ok(!res.isError, res.texts[0]);
+  const html = res.texts[1];
+  const document = JSON.parse(res.texts[2]);
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.match(head, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+  const media = head.match(/@media only screen and \(max-width:620px\)\{(.*)\}<\/style>/)?.[1];
+  assert.ok(media, 'one @media block for phones');
+  assert.match(media, /img\{max-width:100% !important;height:auto !important\}/);
+
+  // The class of the nearest classed element before `text`
+  const classOf = (text) => [...html.slice(0, html.indexOf(text)).matchAll(/class="(eeb\d+)"/g)].pop()?.[1];
+  // The heading's mobile size and the hidden blocks are tied to their own class
+  const heading = html.match(/<h1[^>]*class="(eeb\d+)"/)?.[1];
+  assert.ok(heading);
+  assert.ok(media.includes(`.${heading}{font-size:26px !important}`), media);
+  const desktopOnly = classOf('Desktop only');
+  assert.ok(media.includes(`.${desktopOnly}{display:none !important`), media);
+  assert.match(html, /style="[^"]*display:none;max-height:0;overflow:hidden;mso-hide:all" class="eeb\d+"><div><div[^>]*><p[^>]*>Phones only/);
+  const phonesOnly = classOf('Phones only');
+  assert.ok(media.includes(`.${phonesOnly}{display:block !important`), media);
+  // The tagline: right on desktop (inline), left with its own padding on phones
+  const tagline = classOf('Agentic AI platform');
+  assert.ok(media.includes(`.${tagline}{padding:8px 0px 0px 0px !important;text-align:left !important}`), media);
+  // Rows: the header row stacks reversed, the 3-column row stacks with its gap, the stackOnMobile:false row stays
+  const rows = [...html.matchAll(/<table class="(eeb\d+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(rows).size, rows.length);
+  assert.equal(rows.length, 2, 'only the rows that stack get classes');
+  const [headerRow, threeCols] = rows;
+  assert.ok(media.includes(`.${headerRow}-0{display:table-footer-group !important`), media);
+  assert.ok(media.includes(`.${headerRow}-1{display:table-header-group !important`), media);
+  assert.ok(media.includes(`.${threeCols}-1{display:block !important;width:100% !important;max-width:100% !important;padding:16px 0 0 0 !important`), media);
+  assert.ok(media.includes(`.${threeCols}-0{display:block !important;width:100% !important;max-width:100% !important;padding:0px 0 0 0 !important`), media);
+  // The document keeps the settings, so the editor opens them as written
+  assert.ok(Object.values(document).some((b) => b.data?.responsive?.mobile?.fontSize === 26));
+  assert.ok(Object.values(document).some((b) => b.data?.props?.stackOnMobile === false));
+});
+
+await test('build_email rejects malformed mobile settings', async () => {
+  const res = await call('build_email', {
+    template: { blocks: [{ type: 'Text', props: { message: 'x' }, responsive: { mobile: { textAlign: 'middle' } } }] },
+  });
+  assert.ok(res.isError);
+  assert.match(res.texts[0], /responsive/);
+});
+
 await test('build_email accepts a flat document', async () => {
   const doc = JSON.parse((await call('get_template', { name: 'welcome', format: 'document' })).texts[0]);
   const res = await call('build_email', { template: doc, include: [] });

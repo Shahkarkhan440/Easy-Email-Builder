@@ -3,7 +3,15 @@ import React, { CSSProperties, useState, useRef, useEffect } from 'react';
 import { Box, IconButton } from '@mui/material';
 import * as DragIndicatorModule from '@mui/icons-material/DragIndicator';
 import { useCurrentBlockId } from '../../../editor/EditorBlock';
-import { setSelectedBlockId, useSelectedBlockId, editorStateStore, useEditingSlot } from '../../../editor/EditorContext';
+import {
+  setSelectedBlockId,
+  useSelectedBlockId,
+  editorStateStore,
+  useEditingSlot,
+  useDocument,
+  useSelectedScreenSize,
+} from '../../../editor/EditorContext';
+import { hiddenOn, mobileStyleCss } from '../../../responsive';
 import TuneMenu from './TuneMenu';
 import { HEADER_BLOCK_ID, isLockedBlockId } from '../../../editor/headerFooter';
 import { useTranslation } from '../../../../i18n/useTranslation';
@@ -256,13 +264,66 @@ export default function EditorBlockWrapper({ children }: TEditorBlockWrapperProp
         </IconButton>
       )}
       {renderMenu()}
-      {isReadOnlySlot ? (
-        <div aria-readonly="true" style={{ pointerEvents: 'none', userSelect: 'none' }}>
-          {children}
-        </div>
-      ) : (
-        children
-      )}
+      <DeviceView blockId={blockId}>
+        {isReadOnlySlot ? (
+          <div aria-readonly="true" style={{ pointerEvents: 'none', userSelect: 'none' }}>
+            {children}
+          </div>
+        ) : (
+          children
+        )}
+      </DeviceView>
     </Box>
+  );
+}
+
+/** Block editors that put the rendered block (the element carrying its inline styles, the root of the
+ * exported block) inside one more wrapper element */
+const WRAPPED_IN_EDITOR = ['Heading', 'Button', 'Image', 'Video'];
+
+/**
+ * The block as the selected device shows it: in the mobile view with its mobile style applied (the same
+ * CSS the exported email uses on phones, documents/responsive), and dimmed with a label when it is hidden
+ * on that device -- it stays on the canvas so it can still be selected and edited.
+ */
+function DeviceView({ blockId, children }: { blockId: string; children: React.ReactNode }) {
+  const device = useSelectedScreenSize();
+  const document = useDocument();
+  const { t } = useTranslation();
+  const data = document[blockId]?.data;
+  const hidden = hiddenOn(data, device);
+  const className = `eeb-edit-${blockId.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+  // A column row draws its own mobile layout (ColumnsContainerEditor), padding included.
+  const type = document[blockId]?.type;
+  const css =
+    device === 'mobile' && !hidden && type !== 'ColumnsContainer'
+      ? mobileStyleCss(`.${className} > ${WRAPPED_IN_EDITOR.includes(type ?? '') ? 'div > ' : ''}:not(style)`, data)
+      : '';
+  if (!hidden && !css) return <>{children}</>;
+  return (
+    <div className={className} style={{ position: 'relative', ...(hidden ? { opacity: 0.35 } : {}) }}>
+      {css && <style>{css}</style>}
+      {hidden && (
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 4,
+            right: 4,
+            zIndex: 5,
+            px: 0.75,
+            py: 0.25,
+            fontSize: 11,
+            fontWeight: 600,
+            color: '#fff',
+            backgroundColor: 'rgba(55,65,81,0.9)',
+            borderRadius: 1,
+            pointerEvents: 'none',
+          }}
+        >
+          {device === 'mobile' ? t('responsive.hiddenOnMobile') : t('responsive.hiddenOnDesktop')}
+        </Box>
+      )}
+      {children}
+    </div>
   );
 }

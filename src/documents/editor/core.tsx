@@ -29,10 +29,13 @@ import HeadingEditor from '../blocks/Heading/HeadingEditor';
 import HeadingPropsSchema from '../blocks/Heading/HeadingPropsSchema';
 import ButtonEditor from '../blocks/Button/ButtonEditor';
 import EditorBlockWrapper from '../blocks/helpers/block-wrappers/EditorBlockWrapper';
+import { withResponsive } from '../responsive';
 
+// Every block but the layout may carry `responsive` (its mobile settings, see ../responsive);
+// mirrored in ./schema.ts.
 const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
   Button: {
-    schema: ButtonPropsSchema,
+    schema: withResponsive(ButtonPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <ButtonEditor {...props} />
@@ -40,7 +43,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     ),
   },
   Container: {
-    schema: ContainerPropsSchema,
+    schema: withResponsive(ContainerPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <ContainerEditor {...props} />
@@ -48,7 +51,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     ),
   },
   ColumnsContainer: {
-    schema: ColumnsContainerPropsSchema,
+    schema: withResponsive(ColumnsContainerPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <ColumnsContainerEditor {...props} />
@@ -56,7 +59,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     ),
   },
   Heading: {
-    schema: HeadingPropsSchema,
+    schema: withResponsive(HeadingPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <HeadingEditor {...props} />
@@ -64,7 +67,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     ),
   },
   Html: {
-    schema: HtmlPropsSchema,
+    schema: withResponsive(HtmlPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <Html {...props} />
@@ -72,7 +75,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     ),
   },
   Image: {
-    schema: ImagePropsSchema,
+    schema: withResponsive(ImagePropsSchema),
     Component: (data) => {
       return (
         <EditorBlockWrapper>
@@ -82,7 +85,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     },
   },
   Video: {
-    schema: VideoPropsSchema,
+    schema: withResponsive(VideoPropsSchema),
     Component: (data) => {
       return (
         <EditorBlockWrapper>
@@ -92,7 +95,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     },
   },
   Text: {
-    schema: TextPropsSchema,
+    schema: withResponsive(TextPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <TextEditor {...props} />
@@ -104,7 +107,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     Component: (p) => <EmailLayoutEditor {...p} />,
   },
   Spacer: {
-    schema: SpacerPropsSchema,
+    schema: withResponsive(SpacerPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <Spacer {...props} />
@@ -112,7 +115,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     ),
   },
   Divider: {
-    schema: DividerPropsSchema,
+    schema: withResponsive(DividerPropsSchema),
     Component: (props) => (
       <EditorBlockWrapper>
         <Divider {...props} />
@@ -120,7 +123,7 @@ const EDITOR_DICTIONARY = buildBlockConfigurationDictionary({
     ),
   },
   Socials: {
-    schema: SocialsPropsSchema,
+    schema: withResponsive(SocialsPropsSchema),
     Component: (data: LocalSocialsProps) => {
       return (
         <EditorBlockWrapper>

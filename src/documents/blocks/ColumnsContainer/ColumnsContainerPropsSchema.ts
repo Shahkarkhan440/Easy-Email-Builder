@@ -20,6 +20,10 @@ const ColumnsContainerPropsSchema = z.object({
         ])
         .optional()
         .nullable(),
+      /** Phones show the columns one under another (default true; see documents/responsive) */
+      stackOnMobile: z.boolean().optional().nullable(),
+      /** Two columns only: the second comes first when stacked */
+      reverseOnMobile: z.boolean().optional().nullable(),
     })
     .optional()
     .nullable(),

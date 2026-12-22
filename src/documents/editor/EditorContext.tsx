@@ -1,6 +1,6 @@
 import React from 'react';
 import { create } from 'zustand';
-import { renderToStaticMarkup } from 'monto-email-core';
+import { renderToStaticMarkup } from '../reader';
 
 import { TEditorConfiguration } from './core';
 import { HistoryManager } from './HistoryManager';
@@ -375,12 +375,31 @@ export function resetDocument(rawDocument: TValue['document']) {
   }
 }
 
+/**
+ * A block's mobile settings (`data.responsive`) survive any edit that does not set them itself: most
+ * inspector panels and block editors rebuild `data` from the block's own Zod schema, which knows
+ * nothing about `responsive` and would silently drop it. An update that means to change or clear them
+ * includes the key (null clears).
+ */
+function keepResponsive(originalDocument: TValue['document'], updates: TValue['document']): TValue['document'] {
+  let out = updates;
+  for (const [id, block] of Object.entries(updates)) {
+    const previous = (originalDocument[id]?.data as { responsive?: unknown } | undefined)?.responsive;
+    const data = block?.data as Record<string, unknown> | undefined;
+    if (previous != null && data && !('responsive' in data) && originalDocument[id]?.type === block.type) {
+      if (out === updates) out = { ...updates };
+      out[id] = { ...block, data: { ...data, responsive: previous } } as typeof block;
+    }
+  }
+  return out;
+}
+
 export function setDocument(document: TValue['document'], options?: { recordHistory?: boolean }) {
   const originalDocument = editorStateStore.getState().document;
   // Header/footer always stay first/last in the root and cannot be deleted
   const newDocument = ensureHeaderFooter({
     ...originalDocument,
-    ...document,
+    ...keepResponsive(originalDocument, document),
   });
 
   // Record history (default)

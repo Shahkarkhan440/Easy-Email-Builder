@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 
-import { renderToStaticMarkup } from 'monto-email-core';
+import { renderToStaticMarkup } from '../../src/documents/reader';
 
 import { collectTemplateVariablesFromDocument } from '../../src/documents/editor/collectTemplateVariables';
 

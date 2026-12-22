@@ -23,7 +23,7 @@ Write templates in the **tree format** and pass them to \`build_email\`:
 \`\`\`
 
 - \`header\` / \`footer\` (optional): a built-in id from \`list_templates\`, or \`{ "style": {...}, "blocks": [...] }\`.
-- Every block is \`{ "type", "style"?, "props"? }\`. \`Container\` adds \`"children": [blocks]\`; \`ColumnsContainer\` adds \`"columns": [[blocks], [blocks]]\` (1-4 columns).
+- Every block is \`{ "type", "style"?, "props"?, "responsive"? }\`. \`Container\` adds \`"children": [blocks]\`; \`ColumnsContainer\` adds \`"columns": [[blocks], [blocks]]\` (1-4 columns).
 - \`build_email\` also accepts the flat editor document (block id → \`{ type, data: { style, props } }\` with \`root\` as the EmailLayout), e.g. a document returned earlier.
 
 ## Shared values
@@ -56,7 +56,13 @@ Write templates in the **tree format** and pass them to \`build_email\`:
 
 **Container** — groups blocks with a shared background. style: backgroundColor, borderColor, borderRadius, padding. \`children\`: blocks.
 
-**ColumnsContainer** — side-by-side columns (stacked on mobile). style: backgroundColor, padding. props: columnsGap (px), contentAlignment (top | middle | bottom | stretch), fixedWidths ([n|null, n|null, n|null, n|null], null = equal share; when all set values are ≤ 100 they are percentages, e.g. [30, 70], otherwise px). \`columns\`: 1-4 arrays of blocks.
+**ColumnsContainer** — side-by-side columns. style: backgroundColor, padding. props: columnsGap (px), contentAlignment (top | middle | bottom | stretch), fixedWidths ([n|null, n|null, n|null, n|null], null = equal share; when all set values are ≤ 100 they are percentages, e.g. [30, 70], otherwise px), stackOnMobile (bool, default true: on phones the columns show one under another, the gap between them), reverseOnMobile (bool, two columns only: the second column comes first when stacked). \`columns\`: 1-4 arrays of blocks. Set stackOnMobile: false for rows that must stay side by side on a phone (an icon next to its text, a row of small logos).
+
+## Mobile (responsive)
+Any block except the layout may have \`"responsive"\` for how it looks on phones (screens up to the email width + 20px):
+- \`hideOnMobile\` / \`hideOnDesktop\` (bool): show the block on one kind of screen only.
+- \`mobile\`: style used on phones instead of the desktop one -- \`padding\` (all four sides), \`textAlign\` (left | center | right), \`fontSize\` (px; Text, Heading, Button), \`lineHeight\` (Text), \`width\` (px; Image).
+e.g. a header row with the logo left and a tagline right: \`{ "type": "Text", "props": { "message": "Tagline" }, "style": { "textAlign": "right" }, "responsive": { "mobile": { "textAlign": "left", "padding": { "top": 8, "bottom": 0, "left": 24, "right": 24 } } } }\` in the right column; the row stacks by itself. A large h1 can get \`"responsive": { "mobile": { "fontSize": 28 } }\`.
 
 ## Variables (personalization)
 - Write \`{{name}}\` for contact data and \`{%name%}\` for values filled at send time, directly in Heading \`text\`, Text \`message\`/\`html\`, Button \`text\`, or link \`href\`s.

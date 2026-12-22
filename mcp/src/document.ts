@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ReaderDocumentSchema } from 'monto-email-core';
+import { EditorConfigurationSchema } from '../../src/documents/editor/schema';
 
 import { ensureHeaderFooter, FOOTER_BLOCK_ID, HEADER_BLOCK_ID } from '../../src/documents/editor/headerFooter';
 import { FOOTER_TEMPLATES, HEADER_TEMPLATES, flattenTemplate } from '../../src/documents/editor/headerFooterTemplates';
@@ -31,8 +31,14 @@ export type TreeNode = {
   type: string;
   style?: Record<string, unknown> | null;
   props?: Record<string, unknown> | null;
+  /** Mobile settings: hideOnMobile, hideOnDesktop, mobile { padding, textAlign, fontSize, lineHeight, width } */
+  responsive?: Record<string, unknown> | null;
   /** Alternative to top-level style/props, same shape as the flat document */
-  data?: { style?: Record<string, unknown> | null; props?: Record<string, unknown> | null };
+  data?: {
+    style?: Record<string, unknown> | null;
+    props?: Record<string, unknown> | null;
+    responsive?: Record<string, unknown> | null;
+  };
   /** Container only */
   children?: TreeNode[];
   /** ColumnsContainer only: one array of blocks per column (1-4 columns) */
@@ -116,6 +122,7 @@ export function treeToDocument(tree: TreeTemplate): { document: EmailDocument; l
     }
 
     const style = node.style ?? node.data?.style;
+    const responsive = node.responsive ?? node.data?.responsive;
     const props = { ...(node.props ?? node.data?.props ?? {}) } as Record<string, unknown>;
     // Reserve the id before visiting children so they can't take it
     document[id] = { type: node.type, data: {} };
@@ -143,7 +150,7 @@ export function treeToDocument(tree: TreeTemplate): { document: EmailDocument; l
       problems.push(`${where}: only Container can have "children" and only ColumnsContainer can have "columns"`);
     }
 
-    document[id] = { type: node.type, data: { ...(style ? { style } : {}), props } };
+    document[id] = { type: node.type, data: { ...(style ? { style } : {}), props, ...(responsive ? { responsive } : {}) } };
     return id;
   };
 
@@ -204,6 +211,7 @@ export function documentToTree(document: EmailDocument): TreeTemplate {
     const data = block.data ?? {};
     const node: TreeNode = { type: block.type };
     if (data.style) node.style = data.style;
+    if (data.responsive) node.responsive = data.responsive;
     const props = stripStructuralProps(block.type, data.props);
     if (props) node.props = props;
     if (block.type === 'Container') {
@@ -369,7 +377,7 @@ export function validateDocument(
     return { errors, warnings };
   }
 
-  const parsed = ReaderDocumentSchema.safeParse(document);
+  const parsed = EditorConfigurationSchema.safeParse(document);
   if (!parsed.success) {
     for (const issue of parsed.error.issues.slice(0, 30)) {
       const [id, ...rest] = issue.path.map(String);

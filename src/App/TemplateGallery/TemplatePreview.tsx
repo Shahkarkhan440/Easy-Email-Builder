@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { Box, CircularProgress } from '@mui/material';
-import { renderToStaticMarkup } from 'monto-email-core';
+import { renderToStaticMarkup } from '../../documents/reader';
 
 import { TEditorConfiguration } from '../../documents/editor/core';
 

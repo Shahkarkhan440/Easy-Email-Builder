@@ -19,6 +19,7 @@ import VideoSidebarPanel from './input-panels/VideoSidebarPanel';
 import SpacerSidebarPanel from './input-panels/SpacerSidebarPanel';
 import TextSidebarPanel from './input-panels/TextSidebarPanel';
 import SocialsSidebarPanel from './input-panels/SocialsSidebarPanel';
+import ResponsivePanel from './ResponsivePanel';
 
 function renderMessage(val: string) {
   return (
@@ -48,6 +49,15 @@ export default function ConfigurationPanel() {
   }
 
   const setBlock = (conf: TEditorBlock) => setDocument({ [selectedBlockId]: conf });
+  return (
+    <>
+      <BlockPanel blockId={selectedBlockId} block={block} setBlock={setBlock} />
+      <ResponsivePanel key={`responsive-${selectedBlockId}`} blockId={selectedBlockId} block={block} />
+    </>
+  );
+}
+
+function BlockPanel({ blockId: selectedBlockId, block, setBlock }: { blockId: string; block: TEditorBlock; setBlock: (conf: TEditorBlock) => void }) {
   const { data, type } = block;
   switch (type) {
     // case 'Avatar':

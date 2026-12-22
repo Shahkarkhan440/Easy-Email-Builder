@@ -15,6 +15,7 @@ import EmailLayoutPropsSchema from '../blocks/EmailLayout/EmailLayoutPropsSchema
 import HeadingPropsSchema from '../blocks/Heading/HeadingPropsSchema';
 import SocialsPropsSchema from '../blocks/Socials/SocialsPropsSchema';
 import VideoPropsSchema from '../blocks/Video/VideoPropsSchema';
+import { withResponsive } from '../responsive';
 
 /**
  * The same block types/schemas as EDITOR_DICTIONARY in ./core.tsx, kept in its own module so
@@ -26,19 +27,20 @@ import VideoPropsSchema from '../blocks/Video/VideoPropsSchema';
  * If you add/remove a block type in core.tsx's EDITOR_DICTIONARY, mirror it here too.
  */
 const noop = () => createElement(Fragment);
+// Every block but the layout may carry `responsive` (its mobile settings, see ../responsive).
 const SCHEMA_ONLY_DICTIONARY = buildBlockConfigurationDictionary({
-  Button: { schema: ButtonPropsSchema, Component: noop },
-  Container: { schema: ContainerPropsSchema, Component: noop },
-  ColumnsContainer: { schema: ColumnsContainerPropsSchema, Component: noop },
-  Heading: { schema: HeadingPropsSchema, Component: noop },
-  Html: { schema: HtmlPropsSchema, Component: noop },
-  Image: { schema: ImagePropsSchema, Component: noop },
-  Video: { schema: VideoPropsSchema, Component: noop },
-  Text: { schema: TextPropsSchema, Component: noop },
+  Button: { schema: withResponsive(ButtonPropsSchema), Component: noop },
+  Container: { schema: withResponsive(ContainerPropsSchema), Component: noop },
+  ColumnsContainer: { schema: withResponsive(ColumnsContainerPropsSchema), Component: noop },
+  Heading: { schema: withResponsive(HeadingPropsSchema), Component: noop },
+  Html: { schema: withResponsive(HtmlPropsSchema), Component: noop },
+  Image: { schema: withResponsive(ImagePropsSchema), Component: noop },
+  Video: { schema: withResponsive(VideoPropsSchema), Component: noop },
+  Text: { schema: withResponsive(TextPropsSchema), Component: noop },
   EmailLayout: { schema: EmailLayoutPropsSchema, Component: noop },
-  Spacer: { schema: SpacerPropsSchema, Component: noop },
-  Divider: { schema: DividerPropsSchema, Component: noop },
-  Socials: { schema: SocialsPropsSchema, Component: noop },
+  Spacer: { schema: withResponsive(SpacerPropsSchema), Component: noop },
+  Divider: { schema: withResponsive(DividerPropsSchema), Component: noop },
+  Socials: { schema: withResponsive(SocialsPropsSchema), Component: noop },
 });
 
 export const EditorBlockSchema = buildBlockConfigurationSchema(SCHEMA_ONLY_DICTIONARY);
