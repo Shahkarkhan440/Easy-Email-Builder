@@ -4,6 +4,7 @@
  */
 import React from 'react';
 
+import { columnWidths, type FixedWidths } from '../blocks/ColumnsContainer/columnWidths';
 import { columnsClassNames } from '../responsive';
 
 import { ReaderBlock, useReaderDocument, type OwnReaderProps } from './core';
@@ -12,31 +13,6 @@ const STRETCH_BLOCK_TYPES = ['Heading', 'Text', 'Container'];
 const VERTICAL_ALIGNMENT_MAP: Record<string, string> = { top: 'top', middle: 'middle', bottom: 'bottom', stretch: 'top' };
 const COLUMN_WORD_WRAP: React.CSSProperties = { wordWrap: 'break-word', wordBreak: 'break-word', overflowWrap: 'break-word' };
 
-type FixedWidths = Array<number | null | undefined> | null | undefined;
-
-/** A column's width: an equal share, a percentage (when every set width is <= 100) or px */
-export function getColumnWidth(fixedWidths: FixedWidths, index: number, columnsCount: number): string {
-  const fixedW = fixedWidths?.[index];
-  if (fixedW == null) {
-    const equalWidth = 100 / columnsCount;
-    if (index === columnsCount - 1) {
-      return `${(100 - equalWidth * (columnsCount - 1)).toFixed(2)}%`;
-    }
-    return `${equalWidth.toFixed(2)}%`;
-  }
-  const inUse = (fixedWidths ?? []).slice(0, columnsCount).filter((v): v is number => v != null);
-  const usePercentage = inUse.length > 0 && inUse.every((v) => v <= 100);
-  if (usePercentage) {
-    const maxVal = Math.max(...inUse);
-    if (fixedW === maxVal) {
-      const fixedTotal = inUse.filter((v) => v !== maxVal).reduce((sum, v) => sum + v, 0);
-      return `${(100 - fixedTotal).toFixed(2)}%`;
-    }
-    return `${fixedW}%`;
-  }
-  return `${fixedW}px`;
-}
-
 export default function ColumnsContainerReader({ style, props, className, rootStyle }: any & OwnReaderProps) {
   const document = useReaderDocument();
   const { columns, columnsCount, ...restProps } = props ?? {};
@@ -44,6 +20,7 @@ export default function ColumnsContainerReader({ style, props, className, rootSt
   const columnsGap: number = restProps.columnsGap ?? 0;
   const contentAlignment: string = restProps.contentAlignment ?? 'middle';
   const fixedWidths: FixedWidths = restProps.fixedWidths;
+  const widths = columnWidths(fixedWidths, count);
   const isStretch = contentAlignment === 'stretch';
   const names = className ? columnsClassNames(className) : null;
 
@@ -88,7 +65,7 @@ export default function ColumnsContainerReader({ style, props, className, rootSt
           <tr className={names?.row}>
             {cols?.map((col, index) => {
               if (index >= count) return null;
-              const columnWidth = getColumnWidth(fixedWidths, index, count);
+              const columnWidth = widths[index];
               const paddingLeft = index === 0 ? 0 : gapPadding;
               const paddingRight = index === count - 1 ? 0 : gapPadding;
               const tdStyle: React.CSSProperties = {

@@ -10,6 +10,7 @@ import { ColumnStretchProvider } from '../helpers/ColumnStretchContext';
 import EditorChildrenIds, { EditorChildrenChange } from '../helpers/EditorChildrenIds';
 
 import ColumnsContainerPropsSchema, { ColumnsContainerProps } from './ColumnsContainerPropsSchema';
+import { montoFixedWidths } from './columnWidths';
 
 /** props without columns/columnsCount, for the restProps type */
 type ColumnsContainerRestProps = Omit<NonNullable<ColumnsContainerProps['props']>, 'columns' | 'columnsCount'> & {
@@ -219,6 +220,8 @@ export default function ColumnsContainerEditor({ style, props }: ColumnsContaine
     ...(restProps && typeof restProps === 'object' ? restProps : {}),
     columnsCount: count,
   };
+  // Widths the monto component draws the way the export does ([50, 50] is two halves)
+  baseProps.fixedWidths = montoFixedWidths(baseProps.fixedWidths, count);
 
   // The mobile view shows a stacking row as a phone does: one column under another, the row's gap
   // between them, reversed when asked, with the row's mobile padding (documents/responsive).

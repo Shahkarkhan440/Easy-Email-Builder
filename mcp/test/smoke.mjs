@@ -221,6 +221,20 @@ await test('build_email writes mobile rules: stacked columns, per-block mobile s
   assert.ok(Object.values(document).some((b) => b.data?.props?.stackOnMobile === false));
 });
 
+await test('build_email draws equal and partly set column widths as meant', async () => {
+  const row = (fixedWidths, n = 2) => ({
+    type: 'ColumnsContainer',
+    props: { fixedWidths },
+    columns: Array.from({ length: n }, (_, i) => [{ type: 'Text', props: { message: `c${i}` } }]),
+  });
+  const res = await call('build_email', {
+    template: { blocks: [row([50, 50, null, null]), row([30, null, null, null]), row([40, 40, 20, null], 3), row([12, 88, null, null])] },
+  });
+  assert.ok(!res.isError, res.texts[0]);
+  const widths = [...res.texts[1].matchAll(/<td[^>]* width="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(widths, ['50.00%', '50.00%', '30%', '70%', '40%', '40%', '20%', '12%', '88%']);
+});
+
 await test('build_email rejects malformed mobile settings', async () => {
   const res = await call('build_email', {
     template: { blocks: [{ type: 'Text', props: { message: 'x' }, responsive: { mobile: { textAlign: 'middle' } } }] },
