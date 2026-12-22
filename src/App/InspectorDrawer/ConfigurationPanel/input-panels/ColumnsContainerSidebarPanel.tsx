@@ -229,6 +229,10 @@ export default function ColumnsContainerPanel({ data, setData }: ColumnsContaine
         columnsCount: newColumnsCount,
         columns: newColumns,
         fixedWidths: newFixedWidths,
+        // A different column count leaves the phone layout chosen for the old one meaningless
+        ...(newColumnsCount !== currentColumnsCount
+          ? { mobileColumnsPerRow: null, mobileFixedWidths: null, reverseOnMobile: null }
+          : {}),
       },
     });
   };

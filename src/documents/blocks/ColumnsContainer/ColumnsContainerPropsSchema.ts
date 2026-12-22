@@ -24,6 +24,19 @@ const ColumnsContainerPropsSchema = z.object({
       stackOnMobile: z.boolean().optional().nullable(),
       /** Two columns only: the second comes first when stacked */
       reverseOnMobile: z.boolean().optional().nullable(),
+      /** Columns per row on phones (1 = stacked, the column count = side by side, e.g. 2 for a 2x2 grid of
+       * four); unset follows stackOnMobile */
+      mobileColumnsPerRow: z.number().int().min(1).max(4).optional().nullable(),
+      /** Column widths on phones when the columns stay side by side (as fixedWidths); unset = the desktop ones */
+      mobileFixedWidths: z
+        .tuple([
+          z.number().nullable().optional(),
+          z.number().nullable().optional(),
+          z.number().nullable().optional(),
+          z.number().nullable().optional(),
+        ])
+        .optional()
+        .nullable(),
     })
     .optional()
     .nullable(),

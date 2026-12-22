@@ -5,7 +5,7 @@ import { Box } from '@mui/material';
 
 import { useCurrentBlockId } from '../../editor/EditorBlock';
 import { setDocument, setSelectedBlockId, editorStateStore, useDocument, useSelectedScreenSize } from '../../editor/EditorContext';
-import { getResponsive, reversesOnMobile, stacksOnMobile } from '../../responsive';
+import { getResponsive, mobileColumnsLayout, reversesOnMobile } from '../../responsive';
 import { ColumnStretchProvider } from '../helpers/ColumnStretchContext';
 import EditorChildrenIds, { EditorChildrenChange } from '../helpers/EditorChildrenIds';
 
@@ -223,11 +223,46 @@ export default function ColumnsContainerEditor({ style, props }: ColumnsContaine
   // Widths the monto component draws the way the export does ([50, 50] is two halves)
   baseProps.fixedWidths = montoFixedWidths(baseProps.fixedWidths, count);
 
-  // The mobile view shows a stacking row as a phone does: one column under another, the row's gap
-  // between them, reversed when asked, with the row's mobile padding (documents/responsive).
-  if (device === 'mobile' && stacksOnMobile({ ...rawProps, columnsCount: count })) {
+  // The mobile view shows the row as a phone does (documents/responsive): stacked (reversed when asked),
+  // as a grid of `perRow` columns, or side by side with its phone widths -- with the row's mobile padding.
+  const mobileLayout = device === 'mobile' ? mobileColumnsLayout({ ...rawProps, columnsCount: count }) : null;
+  const mobilePadding = getResponsive(currentContainer?.data)?.mobile?.padding ?? style?.padding;
+  const mobileBoxSx = {
+    color: 'inherit',
+    width: '100%',
+    boxSizing: 'border-box',
+    backgroundColor: style?.backgroundColor ?? undefined,
+    padding: mobilePadding
+      ? `${mobilePadding.top}px ${mobilePadding.right}px ${mobilePadding.bottom}px ${mobilePadding.left}px`
+      : undefined,
+  } as const;
+  const gap = restProps?.columnsGap ?? 0;
+  if (mobileLayout?.kind === 'grid') {
+    const perRow = mobileLayout.perRow;
+    return (
+      <Box sx={{ ...mobileBoxSx, display: 'flex', flexWrap: 'wrap', columnGap: `${gap}px`, rowGap: `${gap}px` }}>
+        {columnComponents.slice(0, count).map((column, i) => (
+          <Box key={i} sx={{ width: `calc((100% - ${(perRow - 1) * gap}px) / ${perRow})`, minWidth: 0 }}>
+            {column}
+          </Box>
+        ))}
+      </Box>
+    );
+  }
+  if (mobileLayout?.kind === 'row') {
+    return (
+      <Box sx={{ color: 'inherit', width: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
+        <BaseColumnsContainer
+          props={{ ...baseProps, fixedWidths: montoFixedWidths(rawProps.mobileFixedWidths, count) }}
+          style={{ ...style, padding: mobilePadding ?? style?.padding }}
+          columns={columnComponents}
+        />
+      </Box>
+    );
+  }
+  if (mobileLayout?.kind === 'stack') {
     const ordered = reversesOnMobile({ ...rawProps, columnsCount: count }) ? [...columnComponents].reverse() : columnComponents;
-    const padding = getResponsive(currentContainer?.data)?.mobile?.padding ?? style?.padding;
+    const padding = mobilePadding;
     return (
       <Box
         sx={{
@@ -250,7 +285,7 @@ export default function ColumnsContainerEditor({ style, props }: ColumnsContaine
     <Box sx={{ color: 'inherit', width: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
       <BaseColumnsContainer
         props={baseProps}
-        style={style}
+        style={device === 'mobile' ? { ...style, padding: mobilePadding ?? style?.padding } : style}
         columns={columnComponents}
       />
     </Box>

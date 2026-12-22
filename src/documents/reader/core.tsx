@@ -31,7 +31,7 @@ import {
   getResponsive,
   hasResponsive,
   mobileBreakpoint,
-  stacksOnMobile,
+  mobileColumnsLayout,
   withResponsive,
 } from '../responsive';
 
@@ -129,8 +129,8 @@ export function assignClassNames(document: TReaderDocument): Map<string, string>
   let n = 0;
   for (const [id, block] of Object.entries(document)) {
     if (!block || block.type === 'EmailLayout') continue;
-    const stacks = block.type === 'ColumnsContainer' && stacksOnMobile(block.data?.props);
-    if (stacks || hasResponsive(block.data)) names.set(id, `eeb${++n}`);
+    const ownLayout = block.type === 'ColumnsContainer' && mobileColumnsLayout(block.data?.props) != null;
+    if (ownLayout || hasResponsive(block.data)) names.set(id, `eeb${++n}`);
   }
   return names;
 }

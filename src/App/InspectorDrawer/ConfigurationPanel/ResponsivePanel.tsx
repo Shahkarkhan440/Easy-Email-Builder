@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
 
-import { Box, Button, Divider, InputLabel, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Divider, InputLabel, Stack, TextField, ToggleButton, Typography } from '@mui/material';
 
 import { TEditorBlock } from '../../../documents/editor/core';
 import { setDocument, setSelectedScreenSize, useSelectedScreenSize } from '../../../documents/editor/EditorContext';
-import { columnCount, getResponsive, type TMobileStyle, type TResponsive } from '../../../documents/responsive';
+import { columnWidths, type FixedWidths } from '../../../documents/blocks/ColumnsContainer/columnWidths';
+import {
+  columnCount,
+  getResponsive,
+  mobileColumnsPerRow,
+  type TMobileStyle,
+  type TResponsive,
+} from '../../../documents/responsive';
 import { useTranslation } from '../../../i18n/useTranslation';
 
 import BooleanInput from './input-panels/helpers/inputs/BooleanInput';
@@ -18,6 +25,45 @@ const SIZED_TEXT = ['Text', 'Heading', 'Button'];
 const HEADING_SIZES: Record<string, number> = { h1: 32, h2: 24, h3: 20 };
 
 type Props = { blockId: string; block: TEditorBlock };
+
+/** A phone layout a row can pick: one column per line, `perRow` per line, or all side by side at `widths` */
+type MobilePreset = { label: string; perRow: number; widths?: number[] };
+
+/** The phone layouts offered for a row of `count` columns (the desktop picker's, for the same count) */
+function mobilePresets(count: number): MobilePreset[] {
+  if (count === 2) {
+    return [
+      { label: '1', perRow: 1 },
+      { label: '2', perRow: 2, widths: [50, 50] },
+      { label: '2:1', perRow: 2, widths: [66.67, 33.33] },
+      { label: '1:2', perRow: 2, widths: [33.33, 66.67] },
+      { label: '1:3', perRow: 2, widths: [25, 75] },
+      { label: '3:1', perRow: 2, widths: [75, 25] },
+    ];
+  }
+  if (count === 3) return [{ label: '1', perRow: 1 }, { label: '3', perRow: 3, widths: [33.33, 33.33, 33.33] }];
+  if (count === 4) {
+    return [
+      { label: '1', perRow: 1 },
+      { label: '2×2', perRow: 2 },
+      { label: '4', perRow: 4, widths: [25, 25, 25, 25] },
+    ];
+  }
+  return [];
+}
+
+/** The preset a row's props match on phones, if any */
+function currentMobilePreset(props: any, count: number): string | null {
+  const perRow = mobileColumnsPerRow(props);
+  const presets = mobilePresets(count);
+  if (perRow < count) return presets.find((p) => p.perRow === perRow && !p.widths)?.label ?? null;
+  const set: FixedWidths = props?.mobileFixedWidths?.some((w: unknown) => w != null) ? props.mobileFixedWidths : props?.fixedWidths;
+  const actual = columnWidths(set, count);
+  const match = presets.find(
+    (p) => p.widths && columnWidths(p.widths, count).every((w, i) => Math.abs(parseFloat(w) - parseFloat(actual[i])) < 1),
+  );
+  return match?.label ?? null;
+}
 
 /** In the mobile view, in place of settings that only the desktop view edits: why, and the way back */
 export function DesktopSettingsNotice({ message }: { message: string }) {
@@ -66,12 +112,29 @@ export default function ResponsivePanel({ blockId, block }: Props) {
     });
   };
   const setMobile = (patch: Partial<TMobileStyle>) => setResponsive({ ...responsive, mobile: { ...mobile, ...patch } });
-  const setColumnsProp = (patch: Record<string, boolean>) =>
+  const setColumnsProp = (patch: Record<string, unknown>) =>
     setDocument({ [blockId]: { ...block, data: { ...data, props: { ...(data.props ?? {}), ...patch } } } as TEditorBlock });
 
   const isColumns = block.type === 'ColumnsContainer';
   const columns = isColumns ? columnCount(data.props) : 0;
-  const stacks = isColumns && data.props?.stackOnMobile !== false;
+  const stacks = isColumns && mobileColumnsPerRow(data.props) === 1;
+  const presets = isColumns ? mobilePresets(columns) : [];
+  const selectedPreset = isColumns ? currentMobilePreset(data.props, columns) : null;
+  const choosePreset = (preset: MobilePreset) => {
+    if (preset.perRow === 1) {
+      setColumnsProp({ stackOnMobile: null, mobileColumnsPerRow: null, mobileFixedWidths: null });
+    } else if (preset.widths) {
+      // stackOnMobile false too, so renderers without mobile layouts still keep the row side by side
+      setColumnsProp({
+        stackOnMobile: false,
+        mobileColumnsPerRow: null,
+        mobileFixedWidths: [...preset.widths, null, null, null, null].slice(0, 4),
+        reverseOnMobile: null,
+      });
+    } else {
+      setColumnsProp({ stackOnMobile: null, mobileColumnsPerRow: preset.perRow, mobileFixedWidths: null, reverseOnMobile: null });
+    }
+  };
   const hasMobileStyle = Object.values(mobile).some((v) => v != null);
   const desktopFontSize =
     block.type === 'Heading' ? HEADING_SIZES[data.props?.level ?? 'h2'] : (style.fontSize ?? 16);
@@ -106,15 +169,29 @@ export default function ResponsivePanel({ blockId, block }: Props) {
           </Typography>
         )}
 
-        {isColumns && columns > 1 && !(isMobile && responsive.hideOnMobile) && (
-          <Stack spacing={0}>
-            <BooleanInput
-              label={t('responsive.stackOnMobile')}
-              defaultValue={stacks}
-              onChange={(stackOnMobile) => setColumnsProp({ stackOnMobile })}
-            />
+        {isColumns && isMobile && presets.length > 0 && !responsive.hideOnMobile && (
+          <Stack spacing={1}>
+            <InputLabel shrink>{t('responsive.mobileLayout')}</InputLabel>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.5 }}>
+              {presets.map((preset) => (
+                <ToggleButton
+                  key={preset.label}
+                  value={preset.label}
+                  selected={selectedPreset === preset.label}
+                  onChange={() => choosePreset(preset)}
+                  size="small"
+                  sx={{ minWidth: 'unset' }}
+                >
+                  {preset.label}
+                </ToggleButton>
+              ))}
+            </Box>
+            <Typography variant="caption" color="text.secondary">
+              {t('responsive.mobileLayoutHint')}
+            </Typography>
             {stacks && columns === 2 && (
               <BooleanInput
+                key={`reverse-${String(data.props?.reverseOnMobile)}`}
                 label={t('responsive.reverseOnMobile')}
                 defaultValue={!!data.props?.reverseOnMobile}
                 onChange={(reverseOnMobile) => setColumnsProp({ reverseOnMobile })}

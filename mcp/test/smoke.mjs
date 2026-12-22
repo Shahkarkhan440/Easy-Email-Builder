@@ -235,6 +235,28 @@ await test('build_email draws equal and partly set column widths as meant', asyn
   assert.deepEqual(widths, ['50.00%', '50.00%', '30%', '70%', '40%', '40%', '20%', '12%', '88%']);
 });
 
+await test('build_email writes phone layouts of their own: a 2x2 grid and side by side at other widths', async () => {
+  const cols = (n) => Array.from({ length: n }, (_, i) => [{ type: 'Text', props: { message: `c${i}` } }]);
+  const res = await call('build_email', {
+    template: {
+      blocks: [
+        { type: 'ColumnsContainer', props: { columnsGap: 12, mobileColumnsPerRow: 2 }, columns: cols(4) },
+        { type: 'ColumnsContainer', props: { fixedWidths: [70, 30, null, null], stackOnMobile: false, mobileFixedWidths: [50, 50, null, null] }, columns: cols(2) },
+        { type: 'ColumnsContainer', props: { stackOnMobile: false }, columns: cols(2) },
+      ],
+    },
+  });
+  assert.ok(!res.isError, res.texts[0]);
+  const html = res.texts[1];
+  const media = html.match(/@media[^{]*\{(.*)\}<\/style>/)[1];
+  const [grid, row, plain] = [...html.matchAll(/<table( class="(eeb\d+)")?[^>]* width="100%" cellPadding/g)].map((m) => m[2]);
+  assert.ok(grid && row && !plain, 'the row kept as on desktop needs no class');
+  assert.ok(media.includes(`.${grid}-0{display:inline-block !important;width:50% !important;max-width:50% !important;vertical-align:top !important;padding:0px 6px 0 0px`), media);
+  assert.ok(media.includes(`.${grid}-3{display:inline-block !important;width:50% !important;max-width:50% !important;vertical-align:top !important;padding:12px 0px 0 6px`), media);
+  assert.ok(media.includes(`.${row}-0{width:50.00% !important;max-width:50.00% !important}.${row}-1{width:50.00% !important`), media);
+  assert.match(html, /width="70%"/);
+});
+
 await test('build_email rejects malformed mobile settings', async () => {
   const res = await call('build_email', {
     template: { blocks: [{ type: 'Text', props: { message: 'x' }, responsive: { mobile: { textAlign: 'middle' } } }] },

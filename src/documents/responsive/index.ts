@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { columnWidths, type FixedWidths } from '../blocks/ColumnsContainer/columnWidths';
+
 /**
  * Separate mobile styling for any block, and column rows that stack on phones.
  *
@@ -68,11 +70,48 @@ export function hasResponsive(data: unknown): boolean {
   return !!r && (!!r.hideOnMobile || !!r.hideOnDesktop || hasMobileStyle(r.mobile));
 }
 
-type ColumnsProps = { stackOnMobile?: boolean | null; reverseOnMobile?: boolean | null; columnsCount?: number | null; columns?: unknown[] | null; columnsGap?: number | null } | null | undefined;
+type ColumnsProps = {
+  stackOnMobile?: boolean | null;
+  reverseOnMobile?: boolean | null;
+  mobileColumnsPerRow?: number | null;
+  mobileFixedWidths?: FixedWidths;
+  columnsCount?: number | null;
+  columns?: unknown[] | null;
+  columnsGap?: number | null;
+} | null | undefined;
 
-/** Column rows stack on phones unless switched off */
+/** How many of a row's columns sit side by side on a phone: mobileColumnsPerRow when set, else one
+ * (stacked) unless stackOnMobile is false (all of them, as on desktop) */
+export function mobileColumnsPerRow(props: ColumnsProps): number {
+  const count = columnCount(props);
+  const set = props?.mobileColumnsPerRow;
+  if (set != null && set >= 1) return Math.min(Math.floor(set), count);
+  return props?.stackOnMobile === false ? count : 1;
+}
+
+/** A row's layout on phones, or null when it looks as on desktop:
+ * - stack: one column under another
+ * - grid: `perRow` equal columns per line, wrapping (e.g. four columns as 2x2)
+ * - row: all columns side by side, with their own widths (`widths`) */
+export type MobileColumnsLayout =
+  | { kind: 'stack'; perRow: 1 }
+  | { kind: 'grid'; perRow: number }
+  | { kind: 'row'; perRow: number; widths: string[] };
+
+export function mobileColumnsLayout(props: ColumnsProps): MobileColumnsLayout | null {
+  const count = columnCount(props);
+  if (count <= 1) return null;
+  const perRow = mobileColumnsPerRow(props);
+  if (perRow === 1) return { kind: 'stack', perRow: 1 };
+  if (perRow < count) return { kind: 'grid', perRow };
+  const mobileWidths = props?.mobileFixedWidths;
+  if (!mobileWidths || mobileWidths.every((w) => w == null)) return null;
+  return { kind: 'row', perRow, widths: columnWidths(mobileWidths, count) };
+}
+
+/** Column rows stack on phones (one column per line) unless set otherwise */
 export function stacksOnMobile(props: ColumnsProps): boolean {
-  return props?.stackOnMobile !== false && columnCount(props) > 1;
+  return mobileColumnsLayout(props)?.kind === 'stack';
 }
 
 export function columnCount(props: ColumnsProps): number {
@@ -156,10 +195,11 @@ export function columnsClassNames(prefix: string) {
   return { wrap: `${prefix}-w`, table: prefix, body: `${prefix}-b`, row: `${prefix}-r`, cell: (i: number) => `${prefix}-${i}` };
 }
 
-/** CSS that stacks one column row on phones (classes from columnsClassNames(prefix)); `scope` prefixes
+/** CSS for one column row's phone layout (classes from columnsClassNames(prefix)); `scope` prefixes
  * every selector (e.g. ".preview ") */
 export function columnsMobileCss(prefix: string, props: ColumnsProps, scope = ''): string {
-  if (!stacksOnMobile(props)) return '';
+  const layout = mobileColumnsLayout(props);
+  if (!layout) return '';
   const names = columnsClassNames(prefix);
   const c = {
     table: `${scope}.${names.table}`,
@@ -169,6 +209,27 @@ export function columnsMobileCss(prefix: string, props: ColumnsProps, scope = ''
   };
   const count = columnCount(props);
   const gap = Math.max(0, props?.columnsGap ?? 0);
+  if (layout.kind === 'row') {
+    // Still side by side: only the widths change (a stylesheet !important beats the inline width)
+    return layout.widths.map((w, i) => `${c.cell(i)}{width:${w} !important;max-width:${w} !important}`).join('');
+  }
+  if (layout.kind === 'grid') {
+    // Cells flow as inline blocks, `perRow` to a line; the gap between lines and, halved, between cells
+    const { perRow } = layout;
+    const width = `${Number((100 / perRow).toFixed(4))}%`;
+    const rules = [`${c.table},${c.body},${c.row}{display:block !important;width:100% !important}`];
+    for (let i = 0; i < count; i++) {
+      const col = i % perRow;
+      const top = i >= perRow ? gap : 0;
+      const left = col === 0 ? 0 : gap / 2;
+      const right = col === perRow - 1 ? 0 : gap / 2;
+      rules.push(
+        `${c.cell(i)}{display:inline-block !important;width:${width} !important;max-width:${width} !important;` +
+          `vertical-align:top !important;padding:${top}px ${right}px 0 ${left}px !important;box-sizing:border-box}`,
+      );
+    }
+    return rules.join('');
+  }
   const reverse = reversesOnMobile(props);
   // Two-column reverse: the row becomes a table and its cells header/footer groups, which swaps them
   const rules = reverse
