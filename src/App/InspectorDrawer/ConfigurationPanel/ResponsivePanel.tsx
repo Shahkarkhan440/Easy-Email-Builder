@@ -19,14 +19,33 @@ const HEADING_SIZES: Record<string, number> = { h1: 32, h2: 24, h3: 20 };
 
 type Props = { blockId: string; block: TEditorBlock };
 
+/** In the mobile view, in place of settings that only the desktop view edits: why, and the way back */
+export function DesktopSettingsNotice({ message }: { message: string }) {
+  const { t } = useTranslation();
+  return (
+    <Stack spacing={1} alignItems="flex-start">
+      <Typography variant="body2" color="text.secondary">
+        {message}
+      </Typography>
+      <Button size="small" variant="outlined" onClick={() => setSelectedScreenSize('desktop')}>
+        {t('responsive.switchToDesktop')}
+      </Button>
+    </Stack>
+  );
+}
+
 /**
  * The selected block's mobile settings (documents/responsive): where it shows, how a column row
  * stacks, and -- in the mobile view -- the styles that differ on a phone. Unset mobile values start
  * from the desktop ones and are only stored once changed.
+ *
+ * In the desktop view it follows the block's own panel; in the mobile view it is the whole inspector
+ * (ConfigurationPanel), so it shows only what applies to phones.
  */
 export default function ResponsivePanel({ blockId, block }: Props) {
   const { t } = useTranslation();
   const device = useSelectedScreenSize();
+  const isMobile = device === 'mobile';
   const [resetCount, setResetCount] = useState(0);
   if (block.type === 'EmailLayout') return null;
 
@@ -58,19 +77,21 @@ export default function ResponsivePanel({ blockId, block }: Props) {
     block.type === 'Heading' ? HEADING_SIZES[data.props?.level ?? 'h2'] : (style.fontSize ?? 16);
 
   return (
-    <Box px={2} pb={3} sx={{ width: '100%', boxSizing: 'border-box' }}>
-      <Divider sx={{ mb: 2 }} />
+    <Box px={2} pt={isMobile ? 2 : 0} pb={3} sx={{ width: '100%', boxSizing: 'border-box' }}>
+      {!isMobile && <Divider sx={{ mb: 2 }} />}
       <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
         {t('responsive.title')}
       </Typography>
       <Stack spacing={2.5}>
         <Stack spacing={0}>
-          <BooleanInput
-            key={`desktop-${resetCount}`}
-            label={t('responsive.showOnDesktop')}
-            defaultValue={!responsive.hideOnDesktop}
-            onChange={(show) => setResponsive({ ...responsive, hideOnDesktop: !show })}
-          />
+          {!isMobile && (
+            <BooleanInput
+              key={`desktop-${resetCount}`}
+              label={t('responsive.showOnDesktop')}
+              defaultValue={!responsive.hideOnDesktop}
+              onChange={(show) => setResponsive({ ...responsive, hideOnDesktop: !show })}
+            />
+          )}
           <BooleanInput
             key={`mobile-${resetCount}`}
             label={t('responsive.showOnMobile')}
@@ -79,7 +100,13 @@ export default function ResponsivePanel({ blockId, block }: Props) {
           />
         </Stack>
 
-        {isColumns && columns > 1 && (
+        {isMobile && responsive.hideOnMobile && (
+          <Typography variant="body2" color="text.secondary">
+            {t('responsive.hiddenOnMobileHint')}
+          </Typography>
+        )}
+
+        {isColumns && columns > 1 && !(isMobile && responsive.hideOnMobile) && (
           <Stack spacing={0}>
             <BooleanInput
               label={t('responsive.stackOnMobile')}
@@ -96,7 +123,7 @@ export default function ResponsivePanel({ blockId, block }: Props) {
           </Stack>
         )}
 
-        {!responsive.hideOnMobile && device !== 'mobile' && (
+        {!responsive.hideOnMobile && !isMobile && (
           <Stack spacing={1} alignItems="flex-start">
             <Typography variant="body2" color="text.secondary">
               {hasMobileStyle ? t('responsive.hasMobileStyles') : t('responsive.mobileStylesHint')}
@@ -107,7 +134,7 @@ export default function ResponsivePanel({ blockId, block }: Props) {
           </Stack>
         )}
 
-        {!responsive.hideOnMobile && device === 'mobile' && (
+        {!responsive.hideOnMobile && isMobile && (
           <Stack spacing={2.5} key={`styles-${resetCount}`}>
             <Typography variant="body2" color="text.secondary">
               {t('responsive.editingMobile')}
@@ -169,6 +196,13 @@ export default function ResponsivePanel({ blockId, block }: Props) {
               </Box>
             )}
           </Stack>
+        )}
+
+        {isMobile && (
+          <>
+            <Divider />
+            <DesktopSettingsNotice message={t('responsive.desktopSettingsElsewhere')} />
+          </>
         )}
       </Stack>
     </Box>

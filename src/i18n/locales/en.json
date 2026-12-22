@@ -383,6 +383,10 @@
     "imageWidth": "Mobile image width (px)",
     "resetMobileStyles": "Use desktop styles on mobile",
     "hiddenOnMobile": "Hidden on mobile",
-    "hiddenOnDesktop": "Mobile only"
+    "hiddenOnDesktop": "Mobile only",
+    "hiddenOnMobileHint": "This block is hidden on phones. Turn on “Show on mobile” to style it for phones.",
+    "desktopSettingsElsewhere": "Content, links and desktop styles are edited in the desktop view.",
+    "emailStylesOnDesktop": "Email-wide styles (colours, width, font) apply on every screen. Change them in the desktop view.",
+    "switchToDesktop": "Switch to desktop view"
   }
 }

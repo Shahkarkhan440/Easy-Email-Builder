@@ -3,7 +3,13 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 
 import { TEditorBlock } from '../../../documents/editor/core';
-import { setDocument, useDocument, useEditingSlot, useSelectedBlockId } from '../../../documents/editor/EditorContext';
+import {
+  setDocument,
+  useDocument,
+  useEditingSlot,
+  useSelectedBlockId,
+  useSelectedScreenSize,
+} from '../../../documents/editor/EditorContext';
 import { isLockedBlockId } from '../../../documents/editor/headerFooter';
 import { useTranslation } from '../../../i18n/useTranslation';
 
@@ -19,7 +25,7 @@ import VideoSidebarPanel from './input-panels/VideoSidebarPanel';
 import SpacerSidebarPanel from './input-panels/SpacerSidebarPanel';
 import TextSidebarPanel from './input-panels/TextSidebarPanel';
 import SocialsSidebarPanel from './input-panels/SocialsSidebarPanel';
-import ResponsivePanel from './ResponsivePanel';
+import ResponsivePanel, { DesktopSettingsNotice } from './ResponsivePanel';
 
 function renderMessage(val: string) {
   return (
@@ -34,6 +40,7 @@ export default function ConfigurationPanel() {
   const document = useDocument();
   const selectedBlockId = useSelectedBlockId();
   const editingSlot = useEditingSlot();
+  const device = useSelectedScreenSize();
 
   if (!selectedBlockId) {
     return renderMessage(t('inspector.clickBlockToInspect'));
@@ -46,6 +53,18 @@ export default function ConfigurationPanel() {
   // Header/footer are read-only in the full view; use "Edit" to edit them on their own
   if (isLockedBlockId(selectedBlockId) && editingSlot !== selectedBlockId) {
     return renderMessage(t('headerFooter.readOnlyHint'));
+  }
+
+  // The mobile view edits only what differs on phones; everything else stays with the desktop view.
+  if (device === 'mobile') {
+    if (block.type === 'EmailLayout') {
+      return (
+        <Box p={2}>
+          <DesktopSettingsNotice message={t('responsive.emailStylesOnDesktop')} />
+        </Box>
+      );
+    }
+    return <ResponsivePanel key={`responsive-${selectedBlockId}`} blockId={selectedBlockId} block={block} />;
   }
 
   const setBlock = (conf: TEditorBlock) => setDocument({ [selectedBlockId]: conf });
