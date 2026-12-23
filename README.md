@@ -64,10 +64,10 @@ Config file locations and troubleshooting: see the [MCP server README](./mcp/REA
 npm install easy-email-builder
 ```
 
-Peer dependencies (React 18 and MUI 5):
+Peer dependencies (React 18 or 19, and MUI 5):
 
 ```bash
-npm install react@18 react-dom@18 @mui/material@5 @mui/icons-material@5 @emotion/react @emotion/styled react-syntax-highlighter
+npm install react react-dom @mui/material@5 @mui/icons-material@5 @emotion/react @emotion/styled react-syntax-highlighter
 ```
 
 ## Usage

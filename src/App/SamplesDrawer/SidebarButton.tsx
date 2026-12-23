@@ -12,7 +12,7 @@ export async function openSampleTemplate(sampleName: string) {
   resetDocument(template);
 }
 
-export default function SidebarButton({ sampleName, children }: { sampleName: string; children: JSX.Element | string }) {
+export default function SidebarButton({ sampleName, children }: { sampleName: string; children: React.JSX.Element | string }) {
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {

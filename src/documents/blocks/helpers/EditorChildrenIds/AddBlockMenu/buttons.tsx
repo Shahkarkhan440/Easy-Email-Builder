@@ -31,7 +31,7 @@ const VideocamOutlined = resolveMuiIcon(VideocamOutlinedModule);
 
 type TButtonProps = {
   label: string;
-  icon: JSX.Element;
+  icon: React.JSX.Element;
   block: () => TEditorBlock;
 };
 export const BUTTONS: TButtonProps[] = [

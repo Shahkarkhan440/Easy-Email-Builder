@@ -53,6 +53,9 @@ export function useBlockClassName(id: string): string | undefined {
   return useContext(ClassNamesContext).get(id);
 }
 
+/** An element whose class and inline style the reader may set (React 19 types a bare ReactElement's props as unknown) */
+type StyledElement = React.ReactElement<{ className?: string; style?: React.CSSProperties }>;
+
 /** Props the reader passes to its own block readers (Container, ColumnsContainer, EmailLayout) */
 export type OwnReaderProps = { className?: string; rootStyle?: React.CSSProperties };
 
@@ -63,7 +66,7 @@ function ContainerReader({ style, props, className, rootStyle }: any) {
     children: childrenIds.map((childId) => <ReaderBlock key={childId} id={childId} />),
   } as any);
   if (!isValidElement(element) || (!className && !rootStyle)) return element;
-  return rootStyle ? withStyle(cloneElement(element as React.ReactElement, { className }), rootStyle) : cloneElement(element as React.ReactElement, { className });
+  return rootStyle ? withStyle(cloneElement(element as StyledElement, { className }), rootStyle) : cloneElement(element as StyledElement, { className });
 }
 
 type Entry = { schema: z.AnyZodObject; Component: (props: any) => React.ReactNode; ownClassName?: boolean };
@@ -111,13 +114,13 @@ export function ReaderBlock({ id }: { id: string }) {
   if (!isValidElement(element)) return <>{element}</>;
   if (!className && !hideOnDesktop) return element;
   const props = element.props as { className?: string; style?: React.CSSProperties };
-  return cloneElement(element as React.ReactElement, {
+  return cloneElement(element as StyledElement, {
     className: [props.className, className].filter(Boolean).join(' ') || undefined,
     ...(hideOnDesktop ? { style: { ...(props.style ?? {}), ...HIDE_ON_DESKTOP_STYLE } } : {}),
   });
 }
 
-function withStyle(element: React.ReactElement, style: object) {
+function withStyle(element: StyledElement, style: object) {
   const props = element.props as { style?: React.CSSProperties };
   return cloneElement(element, { style: { ...(props.style ?? {}), ...style } });
 }

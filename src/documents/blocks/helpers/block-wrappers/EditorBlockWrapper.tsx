@@ -21,7 +21,7 @@ import { resolveMuiIcon } from '../../../../utils/resolveMuiIcon';
 const DragIndicator = resolveMuiIcon(DragIndicatorModule);
 
 type TEditorBlockWrapperProps = {
-  children: JSX.Element;
+  children: React.JSX.Element;
 };
 
 export default function EditorBlockWrapper({ children }: TEditorBlockWrapperProps) {
