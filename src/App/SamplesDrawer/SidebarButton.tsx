@@ -12,10 +12,20 @@ export async function openSampleTemplate(sampleName: string) {
   resetDocument(template);
 }
 
-export default function SidebarButton({ sampleName, children }: { sampleName: string; children: React.JSX.Element | string }) {
+export default function SidebarButton({
+  sampleName,
+  children,
+  confirmReplace,
+}: {
+  sampleName: string;
+  children: React.JSX.Element | string;
+  /** Asked first; the template is only loaded when it resolves true. */
+  confirmReplace?: () => Promise<boolean>;
+}) {
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {
+    if (confirmReplace && !(await confirmReplace())) return;
     setLoading(true);
     try {
       await openSampleTemplate(sampleName);

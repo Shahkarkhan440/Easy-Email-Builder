@@ -13,11 +13,25 @@ import { useTranslation } from '../../i18n/useTranslation';
 import TemplateGalleryDialog, { TGalleryGroup } from '../TemplateGallery/TemplateGalleryDialog';
 import { renderPreviewHtml } from '../TemplateGallery/TemplatePreview';
 
+import { editorStateStore } from '../../documents/editor/EditorContext';
+import { documentHasContent } from '../../documents/editor/headerFooter';
+
 import SidebarButton, { openSampleTemplate } from './SidebarButton';
+import { useReplaceConfirm } from './useReplaceConfirm';
 
 export default function BuiltInTemplates() {
   const { t, language } = useTranslation();
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const { confirm, dialog } = useReplaceConfirm();
+
+  // A template replaces the whole canvas: ask first when there is something on it.
+  const confirmReplace = async () =>
+    !documentHasContent(editorStateStore.getState().document) ||
+    confirm({
+      title: t('common.replaceTemplateTitle'),
+      message: t('common.replaceTemplateMessage'),
+      confirmLabel: t('common.replaceTemplateConfirm'),
+    });
 
   const labelOf = (tpl: TBuiltInTemplate) => (tpl.labelKey ? t(tpl.labelKey) : tpl.label ?? tpl.sampleName);
 
@@ -47,7 +61,7 @@ export default function BuiltInTemplates() {
   return (
     <Stack alignItems="flex-start">
       {BUILT_IN_TEMPLATES.slice(0, FEATURED_BUILT_IN_COUNT).map((tpl) => (
-        <SidebarButton key={tpl.sampleName} sampleName={tpl.sampleName}>
+        <SidebarButton key={tpl.sampleName} sampleName={tpl.sampleName} confirmReplace={confirmReplace}>
           {labelOf(tpl)}
         </SidebarButton>
       ))}
@@ -61,12 +75,14 @@ export default function BuiltInTemplates() {
         title={t('common.useBuiltInTemplates')}
         groups={groups}
         onClose={() => setGalleryOpen(false)}
-        onSelect={(_, sampleName) => {
+        onSelect={async (_, sampleName) => {
+          if (!(await confirmReplace())) return;
           openSampleTemplate(sampleName).catch(() => {
             // Failed to load template
           });
         }}
       />
+      {dialog}
     </Stack>
   );
 }

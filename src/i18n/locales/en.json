@@ -22,7 +22,14 @@
     "undoTooltip": "Undo (Ctrl/Cmd + Z)",
     "redo": "Redo",
     "redoTooltip": "Redo (Ctrl/Cmd + Shift + Z)",
-    "showMoreTemplates": "Show more ({{count}})"
+    "showMoreTemplates": "Show more ({{count}})",
+    "replaceTemplateTitle": "Replace the current template?",
+    "replaceTemplateMessage": "The design on the canvas will be replaced with this template. Anything you haven't saved will be lost.",
+    "replaceTemplateConfirm": "Replace",
+    "newDocumentTitle": "Start a new blank document?",
+    "newDocumentMessage": "The design on the canvas will be cleared. Anything you haven't saved will be lost.",
+    "newDocumentConfirm": "Clear canvas",
+    "keepCurrent": "Keep current"
   },
   "inspector": {
     "styles": "Styles",
@@ -321,7 +328,11 @@
     "readOnlyHint": "The header and footer can't be edited here. Hover it and use Change or Edit, or Delete from the block menu to pick a new one.",
     "more": "More ({{count}})",
     "chooseHeader": "Choose a header",
-    "chooseFooter": "Choose a footer"
+    "chooseFooter": "Choose a footer",
+    "replaceHeaderTitle": "Replace the current header?",
+    "replaceFooterTitle": "Replace the current footer?",
+    "replaceSlotMessage": "Its current content will be replaced with this preset. Anything you haven't saved will be lost.",
+    "replaceConfirm": "Replace"
   },
   "templateCategories": {
     "all": "All",

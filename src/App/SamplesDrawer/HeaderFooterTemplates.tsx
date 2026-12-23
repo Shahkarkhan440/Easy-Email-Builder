@@ -12,9 +12,12 @@ import {
   THeaderFooterSlot,
   TSlotTemplate,
   applyHeaderFooterTemplate,
+  slotHasContent as documentSlotHasContent,
 } from '../../documents/editor/headerFooter';
 import { useTranslation } from '../../i18n/useTranslation';
 import HeaderFooterGalleryDialog from '../TemplateGallery/HeaderFooterGalleryDialog';
+
+import { useReplaceConfirm } from './useReplaceConfirm';
 
 export default function HeaderFooterTemplates() {
   const { t, language } = useTranslation();
@@ -24,10 +27,9 @@ export default function HeaderFooterTemplates() {
   const lockedSlot = useLockedSlot();
   const [gallerySlot, setGallerySlot] = useState<THeaderFooterSlot | null>(null);
 
-  const slotHasContent = (slot: THeaderFooterSlot) => {
-    const block = document[slot === 'header' ? HEADER_BLOCK_ID : FOOTER_BLOCK_ID];
-    return block?.type === 'Container' && (block.data.props?.childrenIds ?? []).length > 0;
-  };
+  const { confirm, dialog } = useReplaceConfirm();
+
+  const slotHasContent = (slot: THeaderFooterSlot) => documentSlotHasContent(document, slot);
 
   // Open the existing header/footer for editing on its own (content is kept)
   const handleEdit = (slot: THeaderFooterSlot) => {
@@ -35,7 +37,18 @@ export default function HeaderFooterTemplates() {
     setSelectedBlockId(slot === 'header' ? HEADER_BLOCK_ID : FOOTER_BLOCK_ID);
   };
 
-  const handleSelect = (slot: THeaderFooterSlot, template: TSlotTemplate) => {
+  const handleSelect = async (slot: THeaderFooterSlot, template: TSlotTemplate) => {
+    // A preset replaces that region's blocks: ask first when it already has some.
+    if (
+      documentSlotHasContent(editorStateStore.getState().document, slot) &&
+      !(await confirm({
+        title: t(slot === 'header' ? 'headerFooter.replaceHeaderTitle' : 'headerFooter.replaceFooterTitle'),
+        message: t('headerFooter.replaceSlotMessage'),
+        confirmLabel: t('headerFooter.replaceConfirm'),
+      }))
+    ) {
+      return;
+    }
     const current = editorStateStore.getState().document;
     replaceDocument(applyHeaderFooterTemplate(current, slot, template));
     setEditingSlot(slot);
@@ -81,6 +94,7 @@ export default function HeaderFooterTemplates() {
         onClose={() => setGallerySlot(null)}
         onSelect={handleSelect}
       />
+      {dialog}
     </Stack>
   );
 }

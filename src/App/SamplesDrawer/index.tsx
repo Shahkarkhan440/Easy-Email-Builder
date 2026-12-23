@@ -3,7 +3,7 @@ import React from 'react';
 import { Button, Divider, Drawer, Stack, Typography } from '@mui/material';
 
 import { resetDocument, useSamplesDrawerOpen, setDocument, setSelectedBlockId, useDocument, useShowSamplesDrawerTitle, editorStateStore, setEditingSlot, useLockedSlot } from '../../documents/editor/EditorContext';
-import { FOOTER_BLOCK_ID, HEADER_BLOCK_ID } from '../../documents/editor/headerFooter';
+import { documentHasContent, FOOTER_BLOCK_ID, HEADER_BLOCK_ID } from '../../documents/editor/headerFooter';
 import { useLeftPanelSlot } from '../../LeftPanelSlotContext';
 import { useTranslation } from '../../i18n/useTranslation';
 import { TEditorBlock } from '../../documents/editor/core';
@@ -11,6 +11,7 @@ import EMPTY_EMAIL_MESSAGE from '../../getConfiguration/sample/empty-email-messa
 
 import BuiltInTemplates from './BuiltInTemplates';
 import HeaderFooterTemplates from './HeaderFooterTemplates';
+import { useReplaceConfirm } from './useReplaceConfirm';
 import BlocksGrid from '../../documents/blocks/helpers/EditorChildrenIds/AddBlockMenu/BlocksGrid';
 
 export const SAMPLES_DRAWER_WIDTH = 240;
@@ -28,7 +29,20 @@ export default function SamplesDrawer() {
   // Locked to a header/footer: hide "New document" and the full-email starter templates
   const lockedSlot = useLockedSlot();
 
-  const handleNewDocumentClick = () => {
+  const { confirm, dialog } = useReplaceConfirm();
+
+  const handleNewDocumentClick = async () => {
+    // Clears the whole canvas: ask first when there is something on it.
+    if (
+      documentHasContent(editorStateStore.getState().document) &&
+      !(await confirm({
+        title: t('common.newDocumentTitle'),
+        message: t('common.newDocumentMessage'),
+        confirmLabel: t('common.newDocumentConfirm'),
+      }))
+    ) {
+      return;
+    }
     setEditingSlot(null);
     resetDocument(EMPTY_EMAIL_MESSAGE);
   };
@@ -173,6 +187,7 @@ export default function SamplesDrawer() {
           </Stack>
         </Stack>
       </Stack>
+      {dialog}
     </Drawer>
   );
 }

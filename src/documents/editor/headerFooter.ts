@@ -17,6 +17,23 @@ export function isLockedBlockId(blockId: string | null | undefined): boolean {
 
 const ROOT_ID = 'root';
 
+/** Whether the header or footer region has any blocks in it. */
+export function slotHasContent(doc: TEditorConfiguration, slot: THeaderFooterSlot): boolean {
+  const block = doc[slot === 'header' ? HEADER_BLOCK_ID : FOOTER_BLOCK_ID];
+  return block?.type === 'Container' && (block.data.props?.childrenIds ?? []).length > 0;
+}
+
+/**
+ * Whether the canvas has anything on it: a block in the body, or in the header or footer. Used to ask
+ * before something replaces it (a built-in template, a new blank document, a header/footer preset).
+ */
+export function documentHasContent(doc: TEditorConfiguration): boolean {
+  const rootId = findRootId(doc);
+  const root = rootId ? doc[rootId] : undefined;
+  const bodyIds = root?.type === 'EmailLayout' ? (root.data.childrenIds ?? []).filter((id) => !isLockedBlockId(id)) : [];
+  return bodyIds.length > 0 || slotHasContent(doc, 'header') || slotHasContent(doc, 'footer');
+}
+
 function slotBlockId(slot: THeaderFooterSlot) {
   return slot === 'header' ? HEADER_BLOCK_ID : FOOTER_BLOCK_ID;
 }
